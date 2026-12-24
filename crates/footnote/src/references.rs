@@ -65,8 +65,12 @@ impl InlineRule for FootnoteReferenceScanner {
         let mut chars = state.src[state.pos..state.pos_max].chars();
 
         // check line starts with the correct syntax
-        let Some('[') = chars.next() else { return None; };
-        let Some('^') = chars.next() else { return None; };
+        let Some('[') = chars.next() else {
+            return None;
+        };
+        let Some('^') = chars.next() else {
+            return None;
+        };
 
         // gather the label
         let mut label = String::new();

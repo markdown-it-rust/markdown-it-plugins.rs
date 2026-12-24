@@ -49,8 +49,12 @@ impl InlineRule for InlineFootnoteScanner {
         let mut chars = state.src[state.pos..state.pos_max].chars();
 
         // check line starts with the correct syntax
-        let Some('^') = chars.next() else { return None; };
-        let Some('[') = chars.next() else { return None; };
+        let Some('^') = chars.next() else {
+            return None;
+        };
+        let Some('[') = chars.next() else {
+            return None;
+        };
 
         let content_start = state.pos + 2;
 
@@ -64,8 +68,12 @@ impl InlineRule for InlineFootnoteScanner {
         let mut chars = state.src[state.pos..state.pos_max].chars();
 
         // check line starts with the correct syntax
-        let Some('^') = chars.next() else { return None; };
-        let Some('[') = chars.next() else { return None; };
+        let Some('^') = chars.next() else {
+            return None;
+        };
+        let Some('[') = chars.next() else {
+            return None;
+        };
 
         let content_start = state.pos + 2;
 
