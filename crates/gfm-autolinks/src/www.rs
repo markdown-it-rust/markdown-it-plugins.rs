@@ -57,8 +57,11 @@ impl<'a> WwwMatcher<'a> {
     /// Match a `www` link that starts at byte `pos` of the text
     /// (an invalid position returns `None`).
     /// Return the link and the number of chars to skip.
+    /// This is a number of characters, as in [`match_www`]:
+    /// in text that is not ASCII, it is not what to add to `pos`.
     ///
-    /// Positions can come in any order, but only an ascending one is sure to be fast.
+    /// Positions can come in any order.
+    /// It is fast for ascending ones that go past each link found.
     pub fn match_at(&mut self, pos: usize) -> Option<(String, usize)> {
         if !self.contents.get(pos..)?.starts_with("www.") {
             return None;

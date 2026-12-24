@@ -29,8 +29,30 @@ pub fn match_http(contents: &[u8]) -> Option<(String, usize)> {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::match_http;
     use crate::steps;
+
+    /// Only an ASCII space, tab or line end ends a link.
+    #[rstest]
+    #[case(" ", true)]
+    #[case("\t", true)]
+    #[case("\r", true)]
+    #[case("\n", true)]
+    #[case("\u{b}", false)]
+    #[case("\u{c}", false)]
+    #[case("\u{85}", false)]
+    #[case("\u{a0}", false)]
+    #[case("\u{2003}", false)]
+    fn whitespace_after_a_link(#[case] space: &str, #[case] ends: bool) {
+        let text = format!("http://a.b/c{space}d");
+        let link = if ends { "http://a.b/c" } else { &text };
+        assert_eq!(
+            match_http(text.as_bytes()),
+            Some((link.to_string(), link.chars().count()))
+        );
+    }
 
     /// Nothing is read past the `<` that ends a link.
     #[test]

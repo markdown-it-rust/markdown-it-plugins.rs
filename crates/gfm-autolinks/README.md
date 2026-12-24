@@ -38,7 +38,7 @@ match_index("foo", 10)
 // returns None
 
 match_index(" www.example.com", 1)
-// returns Some(("http://www.example.com", 18))
+// returns Some(("http://www.example.com", 15))
 
 match_index("]www.example.com", 1)
 // returns None

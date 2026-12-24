@@ -42,7 +42,10 @@ pub fn check_domain(data: &[u8], allow_short: bool) -> Option<usize> {
 
 /// Test if a domain name goes on over a character.
 pub fn is_domain_char(ch: char) -> bool {
-    matches!(ch, '_' | '.' | '-') || (!ch.is_whitespace() && !ch.is_punctuation())
+    // Most characters are ASCII, and `is_punctuation` searches several tables.
+    ch.is_ascii_alphanumeric()
+        || matches!(ch, '_' | '.' | '-')
+        || (!ch.is_whitespace() && !ch.is_punctuation())
 }
 
 /// The end of the link whose domain name ends at `domain_end`, before
@@ -132,8 +135,19 @@ fn count_parens(data: &[u8]) -> (usize, usize) {
 mod tests {
     use rstest::rstest;
 
-    use super::autolink_delim;
+    use super::{autolink_delim, is_domain_char};
     use crate::steps;
+
+    /// The question asked first of ASCII letters and digits changes no answer.
+    #[test]
+    fn domain_characters() {
+        use unicode_categories::UnicodeCategories;
+        for ch in char::MIN..=char::MAX {
+            let expected =
+                matches!(ch, '_' | '.' | '-') || !(ch.is_whitespace() || ch.is_punctuation());
+            assert_eq!(is_domain_char(ch), expected, "{ch:?}");
+        }
+    }
 
     /// The parentheses of a link are counted once, however many `)` follow it.
     #[rstest]
