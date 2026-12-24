@@ -54,17 +54,17 @@ pub fn autolink_delim(data: &[u8], mut link_end: usize) -> usize {
         sc
     });
 
-    for (i, &b) in data.iter().enumerate().take(link_end) {
-        if b == b'<' {
-            link_end = i;
-            break;
-        }
+    if let Some(i) = data.iter().take(link_end).position(|&b| b == b'<') {
+        link_end = i;
     }
+
+    // The parentheses in `data[..link_end]`, as `(opening, closing)`: counted
+    // at the first trailing `)` and kept in step from there. (Counting them
+    // again at each one takes quadratic time on a long run of `)`.)
+    let mut parens: Option<(usize, usize)> = None;
 
     while link_end > 0 {
         let cclose = data[link_end - 1];
-
-        let copen = if cclose == b')' { Some(b'(') } else { None };
 
         if LINK_END_ASSORTMENT[cclose as usize] {
             link_end -= 1;
@@ -80,21 +80,15 @@ pub fn autolink_delim(data: &[u8], mut link_end: usize) -> usize {
             } else {
                 link_end -= 1;
             }
-        } else if let Some(copen) = copen {
-            let mut opening = 0;
-            let mut closing = 0;
-            for &b in data.iter().take(link_end) {
-                if b == copen {
-                    opening += 1;
-                } else if b == cclose {
-                    closing += 1;
-                }
-            }
+        } else if cclose == b')' {
+            let (opening, closing) = parens.get_or_insert_with(|| count_parens(&data[..link_end]));
 
             if closing <= opening {
                 break;
             }
 
+            // The only step that takes a parenthesis off the end.
+            *closing -= 1;
             link_end -= 1;
         } else {
             break;
@@ -102,4 +96,69 @@ pub fn autolink_delim(data: &[u8], mut link_end: usize) -> usize {
     }
 
     link_end
+}
+
+/// The number of `(` and of `)` in `data`.
+fn count_parens(data: &[u8]) -> (usize, usize) {
+    #[cfg(test)]
+    tests::BYTES_COUNTED.with(|n| n.set(n.get() + data.len()));
+    data.iter().fold((0, 0), |(opening, closing), b| match b {
+        b'(' => (opening + 1, closing),
+        b')' => (opening, closing + 1),
+        _ => (opening, closing),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use rstest::rstest;
+
+    use super::autolink_delim;
+
+    thread_local! {
+        /// The bytes read to count parentheses, on this thread.
+        pub(super) static BYTES_COUNTED: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The parentheses of a link are counted once, however many `)` follow it.
+    /// (A count, not a time, so that it cannot fail on a busy machine.)
+    #[rstest]
+    #[case::only_closing("http://a.b", ")", 0)]
+    #[case::other_ends_between("http://a.b", ").", 0)]
+    #[case::entities_between("http://a.b", ")&amp;", 0)]
+    #[case::some_are_opened("http://a.b/(((", ")", 3)]
+    fn trailing_parens_are_counted_once(
+        #[case] link: &str,
+        #[case] unit: &str,
+        #[case] kept: usize,
+    ) {
+        let text = format!("{link}{}", unit.repeat(10_000));
+        BYTES_COUNTED.with(|n| n.set(0));
+        assert_eq!(
+            autolink_delim(text.as_bytes(), text.len()),
+            link.len() + kept
+        );
+        let counted = BYTES_COUNTED.with(Cell::get);
+        assert!(
+            counted <= text.len(),
+            "{counted} bytes counted for {}",
+            text.len()
+        );
+    }
+
+    /// What is cut off the end of a link.
+    #[rstest]
+    #[case("http://a.b/(c)", "http://a.b/(c)")]
+    #[case("http://a.b/(c))", "http://a.b/(c)")]
+    #[case("http://a.b/(c).)", "http://a.b/(c)")]
+    #[case("http://a.b/(c)&copy;)", "http://a.b/(c)")]
+    #[case("http://a.b/)(c))", "http://a.b/)(c")]
+    #[case("http://a.b/((c)", "http://a.b/((c)")]
+    #[case("http://a.b/(c)<)))", "http://a.b/(c)")]
+    #[case("http://a.b);)", "http://a.b")]
+    fn delimiters_are_cut(#[case] text: &str, #[case] link: &str) {
+        assert_eq!(autolink_delim(text.as_bytes(), text.len()), link.len());
+    }
 }

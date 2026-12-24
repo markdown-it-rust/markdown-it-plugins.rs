@@ -14,7 +14,8 @@ pub fn match_www(contents: &[u8]) -> Option<(String, usize)> {
         Some(link_end) => link_end,
     };
 
-    while link_end < contents.len() && !isspace(contents[link_end]) {
+    // A `<` ends the link too (`autolink_delim`), so nothing past it is read
+    while link_end < contents.len() && !isspace(contents[link_end]) && contents[link_end] != b'<' {
         link_end += 1;
     }
 
