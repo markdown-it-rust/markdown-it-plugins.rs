@@ -210,8 +210,8 @@ mod tests {
     #[case::cut_link("~www.a.b<")]
     #[case::names("_www.a!<")]
     #[case::links("*www.a.b!<")]
-    fn matcher_reads_a_name_once(#[case] unit: &str, #[values("", ".a_b", " ", "!")] end: &str) {
-        let text = format!("{}{end}", unit.repeat(5_000));
+    fn matcher_reads_a_name_once(#[case] unit: &str, #[values("", ".a_b", " ", "!c")] end: &str) {
+        let text = format!("{}{}", unit.repeat(2_000), end.repeat(2_000));
         let read = steps::of(|| {
             let mut matcher = WwwMatcher::new(&text);
             let mut done = 0;
