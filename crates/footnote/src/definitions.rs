@@ -65,8 +65,12 @@ impl FootnoteDefinitionScanner {
         let mut chars = state.get_line(state.line).chars();
 
         // check line starts with the correct syntax
-        let Some('[') = chars.next() else { return None; };
-        let Some('^') = chars.next() else { return None; };
+        let Some('[') = chars.next() else {
+            return None;
+        };
+        let Some('^') = chars.next() else {
+            return None;
+        };
 
         // gather the label
         let mut label = String::new();

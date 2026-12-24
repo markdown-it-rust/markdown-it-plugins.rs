@@ -1,5 +1,7 @@
 mod ctype;
 pub mod email;
+#[cfg(test)]
+pub(crate) mod steps;
 pub mod url;
 pub(crate) mod utils;
 pub mod www;
@@ -67,6 +69,7 @@ mod tests {
     // www matches
     #[case("www.example.com", Some(("http://www.example.com", 15)))]
     #[case("www.Á.com", Some(("http://www.Á.com", 9)))]
+    #[case("www.a-b.com", Some(("http://www.a-b.com", 11)))]
     // email matches
     #[case("john@example.com", Some(("mailto:john@example.com", 16)))]
     #[case("mailto:@example.com", Some(("mailto:@example.com", 19)))]
